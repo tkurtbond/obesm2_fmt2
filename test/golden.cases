@@ -57,7 +57,7 @@ ada    emph       @(*-2e|*-ext)   -b -i -l -M -p
 # ---- h-m-m (step 7) ----
 ada    hmm        @(*-2e|*-ext)   -H
 ada    hmm-s      @(*-2e|*-ext)   -H -s
-ada    hmm-S      @(*-2e|*-ext)   -H -S
+ada    hmm-big-S  @(*-2e|*-ext)   -H -S
 ada    hmm-sS     @(*-2e|*-ext)   -H -s -S
 ada    hmm-bold   @(*-2e|*-ext)   -H -b
 ada    hmm-emph   @(*-2e|*-ext)   -H -i -l -M
