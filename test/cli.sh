@@ -143,13 +143,19 @@ check "weapon Abilities that aren't a list are reported with their path" 1 \
 check "a file with no documents is not an error" 0 '' "$data/edge-empty.yaml"
 check "an empty document is an error" 1 \
   'expected a top-level YAML sequence of entities in .*bad-empty-doc\.yaml$' "$data/bad-empty-doc.yaml"
-check "-o to /dev/full exits 1 with the OS reason" 1 \
-  '^besm2_fmt: error writing output: No space left on device$' -o /dev/full "$f"
-"$prog" "$f" >/dev/full 2>"$tmp/err"
-if [ $? -eq 1 ] && grep -q '^besm2_fmt: error writing output: No space left on device$' "$tmp/err"; then
-  echo "ok   - a full standard output exits 1 with the OS reason"
+# /dev/full (where every write fails with ENOSPC) is not on every
+# system: OpenBSD has none.
+if [ -c /dev/full ]; then
+  check "-o to /dev/full exits 1 with the OS reason" 1 \
+    '^besm2_fmt: error writing output: No space left on device$' -o /dev/full "$f"
+  "$prog" "$f" >/dev/full 2>"$tmp/err"
+  if [ $? -eq 1 ] && grep -q '^besm2_fmt: error writing output: No space left on device$' "$tmp/err"; then
+    echo "ok   - a full standard output exits 1 with the OS reason"
+  else
+    echo "FAIL - a full standard output exits 1 with the OS reason"; sed 's/^/    /' "$tmp/err"; failed=$((failed + 1))
+  fi
 else
-  echo "FAIL - a full standard output exits 1 with the OS reason"; sed 's/^/    /' "$tmp/err"; failed=$((failed + 1))
+  echo "skip - -o to /dev/full and a full standard output (no /dev/full here)"
 fi
 "$prog" <"$data/bad-int.yaml" >/dev/null 2>"$tmp/err"
 if grep -q '^besm2_fmt: (stdin):5:42: error: /1/stats/0/points: not a valid integer: "lots"$' "$tmp/err"; then

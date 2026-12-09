@@ -81,6 +81,13 @@ while read -r ref id pattern flags; do
   # shellcheck disable=SC2206
   fixtures=(test/data/$pattern.yaml)
   [ -e "${fixtures[0]}" ] || { echo "golden.sh: no fixture matches $pattern" >&2; exit 2; }
+  # A glob's order follows the locale's collation: en_US puts
+  # FV2021-Coleopteran-2e after composite-2e, C before it.  An "all"
+  # case's output follows its files' order, so sort them the same way
+  # everywhere, ignoring case (the en_US order the golden files have).
+  # Fixture names have no spaces.
+  # shellcheck disable=SC2207
+  fixtures=($(printf '%s\n' "${fixtures[@]}" | LC_ALL=C sort -f))
   if [[ $refmodes == *:all:* ]]; then
     groups=("${fixtures[*]}")
   else
