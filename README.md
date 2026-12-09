@@ -42,9 +42,12 @@ input format, the options and the exit statuses; they are unchanged.
 
 You need:
 
-- voc, by default at `/usr/local/sw/versions/voc/git/bin/voc`
-  (override with `VOC=`).
-- libfyaml, found through `pkg-config`.
+- voc 5.4.3 or later, by default at
+  `/usr/local/sw/versions/voc/git/bin/voc` (override with `VOC=`).
+  An older voc's collector can lose a pointer held in a register (the
+  Buffer port's `VOC-GC-BUG.md`), and the GNUmakefile refuses it.
+- libfyaml, found through `pkg-config` (its `--cflags` too, which the
+  BSDs need).
 - `ArgParser.Mod` and `Err.Mod` from ArgParser, and `Ropes.Mod` from
   Ropes, installed into `VOC_OBERON_MODULES` (default
   `/usr/local/sw/versions/oberon/voc/include`) by `make install` in each

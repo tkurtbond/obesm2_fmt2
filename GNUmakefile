@@ -22,22 +22,22 @@ VOCFLAGS := -OC
 # voc reads LDLIBS from the environment when it links a main module.
 export LDLIBS := $(shell pkg-config --libs libfyaml)
 
-# voc's garbage collector finds pointers on the stack, not in registers.
-# voc compiles C without optimization, and its GC's trick for pushing
-# the callee-saved registers onto the stack then does nothing, so gcc
-# may keep a call's result only in one of them while the next argument
-# is computed, as in Row3(H("LEVEL"), H("POINTS"), H("ATTRIBUTE")); if
-# that allocation starts a collection, the result is freed while still
-# in use.  Seen as garbage in about 1 in 400 grid table headers (the
-# Buffer port's PLAN.md, step 11, and its VOC-GC-BUG.md); rope code
-# nests allocating calls everywhere.  So gcc may not use those
-# registers at all in any module compiled here, Ropes included (voc
-# appends CFLAGS to its cc command), and test/regs.sh checks that none
-# does.  x86-64 only: other targets have other callee-saved registers.
-ifneq ($(shell uname -m),x86_64)
-$(error CFLAGS below name x86-64 registers; see the comment there for what another target needs)
+# voc appends CFLAGS from the environment to its cc command.  FyThin.c,
+# olibfyaml's C part, is compiled here, and libfyaml's headers are
+# outside the C compiler's default path on the BSDs (/usr/local/include,
+# /usr/pkg/include), so pkg-config's flags go in, after any of the
+# environment's.
+export CFLAGS += $(shell pkg-config --cflags libfyaml)
+
+# voc before 5.4.3 could free a pointer held only in a callee-saved
+# register (the Buffer port's VOC-GC-BUG.md; vishap-bugs 14), and this build then forbade those
+# registers, on x86-64 only.  voc 5.4.3's collector saves them first
+# (__SAVE_REGISTERS in its SYSTEM.h), on every machine, so an older voc
+# is refused instead.
+VOC_SYSTEM_H := $(dir $(shell command -v $(VOC)))../C/include/SYSTEM.h
+ifeq ($(shell grep -l __SAVE_REGISTERS $(VOC_SYSTEM_H) 2>/dev/null),)
+$(error $(VOC) is older than voc 5.4.3, whose collector can lose a pointer held in a register; see the Buffer port's VOC-GC-BUG.md)
 endif
-export CFLAGS := -ffixed-rbx -ffixed-r12 -ffixed-r13 -ffixed-r14 -ffixed-r15
 
 # ArgParser.Mod and Err.Mod are installed by the ArgParser repo,
 # Ropes.Mod by the Ropes repo, and olibfyaml's modules by olibfyaml's
@@ -129,12 +129,11 @@ $(OBJ)/Test%: test/Test%.Mod $(LIBOBJS) $(SUPPOBJS) $(OBJ)/cflags | $(OBJ)
 # files), then the command-line checks of test/cli.sh, then the
 # golden-output comparison of test/golden.sh, then the upgraded
 # fixtures against their originals (test/upgraded.sh); fail at the end if any
-# failed.  regs.sh checks every object for the registers CFLAGS forbids.
+# failed.
 test: $(PROGRAM) $(TESTBINS)
 	@status=0; for t in $(TESTS); do \
 	  echo "== $$t"; (cd $(OBJ) && ./$$t) || status=1; \
 	done; \
-	echo "== regs.sh"; test/regs.sh $(OBJ) || status=1; \
 	echo "== cli.sh"; test/cli.sh ./$(PROGRAM) || status=1; \
 	echo "== golden.sh"; test/golden.sh check ./$(PROGRAM) || status=1; \
 	echo "== upgraded.sh"; test/upgraded.sh ./$(PROGRAM) || status=1; \

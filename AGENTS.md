@@ -41,7 +41,7 @@ working around any of those libraries.
 ```sh
 export PATH=/usr/local/sw/versions/voc/git/bin:$PATH
 make            # obj/ (voc output) and ./obesm2_fmt2
-make test       # unit tests, test/regs.sh, test/cli.sh, test/golden.sh check, test/upgraded.sh
+make test       # unit tests, test/cli.sh, test/golden.sh check, test/upgraded.sh
 make compare    # stdout, stderr and status against the Buffer port's binary
 make golden     # regenerate test/golden/ from the reference programs
 make valgrind   # the program under valgrind over every fixture and path
@@ -168,12 +168,13 @@ make print-VAR  # show a makefile variable
 Confirmed in the Buffer port, olibfyaml, ArgParser or Ropes; see their
 notes for the details.
 
-- **voc's GC can free a pointer held only in a callee-saved register**
-  (the Buffer port's `VOC-GC-BUG.md`). The GNUmakefile's `CFLAGS`
-  forbids those registers in every module compiled here, `Ropes`
-  included, and `test/regs.sh` checks the objects. Rope code nests
-  allocating calls everywhere (`Cat(Cat(a, b), c)`), so this matters
-  more here than it did with buffers. Keep `CFLAGS` exported.
+- **voc before 5.4.3 could free a pointer held only in a callee-saved
+  register** (the Buffer port's `VOC-GC-BUG.md`, vishap-bugs 14). Rope
+  code nests allocating calls everywhere (`Cat(Cat(a, b), c)`), so it
+  matters more here than it did with buffers. voc 5.4.3's collector
+  saves those registers before it scans, so the GNUmakefile refuses an
+  older voc (no `__SAVE_REGISTERS` in its `SYSTEM.h`) instead of
+  forbidding the registers, as it did on x86-64 only until 2026-12-09.
   valgrind can't see this bug; only output checks on inputs big enough
   for many collections can (`cli.sh`'s 1000-copy check).
 - **No exceptions.** Loaders return `BOOLEAN` and pass an error back.

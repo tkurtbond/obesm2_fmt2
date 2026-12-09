@@ -122,7 +122,8 @@ obesm2_fmt2/
   test/
     TestText.Mod        -- replaces TestStr.Mod
     TestLayout.Mod, TestEntities.Mod   -- same checks, over ropes
-    Check.Mod, data/, golden/, golden.cases, golden.sh, cli.sh, regs.sh   -- unchanged
+    Check.Mod, data/, golden/, golden.cases, golden.sh, cli.sh   -- unchanged
+                        (regs.sh too, removed 2026-12-09: voc 5.4.3 made it unneeded)
     compare.sh          -- NEW: against the Buffer port's binary (make compare)
   tools/benchmark.sh    -- adds the Buffer port as a third column
   GNUmakefile
