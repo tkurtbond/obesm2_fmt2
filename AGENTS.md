@@ -107,6 +107,13 @@ make print-VAR  # show a makefile variable
   the error messages byte for byte. Run both after any change. `make
   compare` needs the Buffer port built, so it isn't part of `make test`.
 - **Regenerate golden files with `make golden`; never hand-edit one.**
+  **Since 2026-12-10 the Ada binary sorts names by UTF-8 case and this
+  port doesn't** (the Buffer port's `ADA-DIFFERENCES.md` 2.1), so
+  `make golden` from a current Ada binary changes 42 golden files:
+  `synthetic-2e.*` and the several-files ones, where "élan vital" moves
+  before "“Quoted” Power". Keep the old ones: after `make golden`, run
+  `git checkout -- 'test/golden/synthetic-2e.*' 'test/golden/*files*.out'`
+  and review what is left.
   Add a line to `test/golden.cases` for new coverage and review the new
   files before committing them.
 - A new behaviour worth testing gets a fixture in `test/data/` and a
@@ -144,7 +151,9 @@ make print-VAR  # show a makefile variable
   strips blank, tab, LF and CR, as the Ada version does.
 - **Not `Ropes.CompareNoCase`** for sorting names: it folds ASCII only.
   `Besm2Text.FoldCI` is the Ada `To_Lower` byte fold the golden files
-  depend on.
+  depend on. The Ada version lowers UTF-8 letters since 2026-12-10,
+  and pobesm2_fmt2 follows it with `RopesUtf8`, which voc can't build;
+  this port keeps the byte fold (PLAN.md, open questions).
 - **`Ropes.Length` counts bytes.** Column widths use
   `Besm2Text.DisplayLength`; header underlines use bytes, as the Ada
   version does.

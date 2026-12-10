@@ -14,9 +14,13 @@ string module, `Besm2Str`, replaced by `Ropes.Mod` from
 of the Ada `besm2_fmt`, itself a port of `besm2-rst.scm` from
 [besm-tools](https://github.com/tkurtbond/besm-tools).
 
-The output is byte-for-byte the same as the Ada binary's (the golden
-tests check this) and, standard error and exit statuses included, as
-the Oberon-2 original's (`make compare` checks this).
+Except for the order of names that differ first in a non-ASCII letter,
+which the Ada version has sorted by Unicode case since 2026-12-10 and
+this port still sorts by the Ada version's old byte fold (the Buffer
+port's `ADA-DIFFERENCES.md` 2.1), the output is byte-for-byte the same
+as the Ada binary's (the golden tests check this) and, standard error
+and exit statuses included, as the Oberon-2 original's (`make compare`
+checks this).
 
 ## Usage
 

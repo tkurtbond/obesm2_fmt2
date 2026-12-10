@@ -337,6 +337,13 @@ and a `skip` in `test/compare.sh`.
 
 ## Open questions
 
+- ~~**UTF-8 case.**~~ Decided 2026-12-10: the Ada version now lowers
+  UTF-8 letters when sorting names (its PLAN.md §10), and pobesm2_fmt2
+  follows it with the Ropes repo's `RopesUtf8`, which needs poc. This
+  port and the Buffer port keep the Ada version's old Latin-1 byte
+  fold (`FoldCI`), so they differ from the Ada binary on
+  `synthetic-2e`, and their golden files for it are the Ada binary's
+  from before then (AGENTS.md, on `make golden`).
 - **Should `Besm2Text`'s general parts move into `Ropes`?** `Int`, a
   UTF-8 character count, a rope list with `Join`, and a `Trim` that
   takes a `CharSet` aren't specific to BESM. That is a change to the
