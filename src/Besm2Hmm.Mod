@@ -17,16 +17,12 @@ IMPORT Besm2Config, Besm2Entities, Besm2Layout, Besm2Out, Besm2Text, Ropes;
 TYPE
   Rope = Ropes.Rope;
 
+VAR
+  newlineToBlank: Ropes.Mapping;   (* a line feed made a blank: AllOneLine *)
+
 PROCEDURE Indent(depth: INTEGER);
 BEGIN Besm2Out.Repeat(09X, depth)
 END Indent;
-
-(* A line feed made a blank: the Ropes.Mapper of AllOneLine. *)
-PROCEDURE NewlineToBlank(c: CHAR): CHAR;
-BEGIN
-  IF c = 0AX THEN RETURN " " END;
-  RETURN c
-END NewlineToBlank;
 
 (* r with every line feed made a blank: besm2-rst.scm's all-one-line,
    which splits on newlines and joins with blanks (two newlines in a row
@@ -35,7 +31,7 @@ END NewlineToBlank;
    as in FV2021-Coleopteran-2e.yaml's "Weapon: Rocket Pod" -- can't be
    written as it is. *)
 PROCEDURE AllOneLine(r: Rope): Rope;
-BEGIN RETURN Ropes.Map(r, NewlineToBlank)
+BEGIN RETURN Ropes.Translate(r, newlineToBlank)
 END AllOneLine;
 
 (* "N CP", "N BP", "N MP" or "N MBP", as in Besm2Terse. *)
@@ -236,4 +232,6 @@ BEGIN
   END
 END ProcessEntity;
 
+BEGIN
+  IF ~Ropes.MakeMapping(0AX, " ", newlineToBlank) THEN HALT(1) END
 END Besm2Hmm.

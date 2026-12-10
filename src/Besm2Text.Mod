@@ -2,11 +2,13 @@ MODULE Besm2Text; (* What this program needs of text that Ropes doesn't have *)
 
 (* Every string in this program is a Ropes.Rope, and callers use Ropes
    directly for whatever it provides.  This module adds only what it
-   lacks: decimal integers, the width of UTF-8 text in characters, the
-   Ada version's trimming and case folding (Ropes' own differ from them:
-   see Trim and FoldCI), a growable list of ropes with Join and a stable
-   sort, and a flat copy for the few procedures that take an ARRAY OF
-   CHAR.  It replaces the Buffer port's Besm2Str, which had its own
+   lacks, or names it as the Ada version does: decimal integers, the
+   width of UTF-8 text in characters, the Ada version's trimming and case
+   folding (Ropes' own differ from them: see Trim and FoldCI), a growable
+   list of ropes with Join and a stable sort, and a flat copy for the few
+   procedures that take an ARRAY OF CHAR.  Most of these are now thin
+   wrappers of Ropes' own: Ropes took them over from here and from the
+   other programs that use it (Ropes' PLAN.md, Phase E1).  It replaces the Buffer port's Besm2Str, which had its own
    string and buffer types (PLAN.md, section 1).
 
    The empty rope is NIL, so "" and "absent" can't be told apart by the
@@ -22,9 +24,9 @@ TYPE
   Rope* = Ropes.Rope;
 
   (* A flat, 0X-terminated copy of a rope: see Chars. *)
-  String* = POINTER TO ARRAY OF CHAR;
+  String* = Ropes.Chars;
 
-  Items* = POINTER TO ARRAY OF Rope;
+  Items* = Ropes.Pieces;
 
   (* A growable list of ropes: items[0 .. n-1], any of which may be NIL
      (the empty rope).  Clear a List before its first use: a local one
@@ -35,9 +37,8 @@ TYPE
   END;
 
 VAR
-  (* The characters Trim strips, and every byte that starts a UTF-8
-     character (all but the continuation bytes 80X..0BFX). *)
-  blanks, leads: Ropes.CharSet;
+  (* The characters Trim strips. *)
+  blanks: Ropes.CharSet;
 
 (* ---- Building ---- *)
 
@@ -45,32 +46,18 @@ VAR
    set before (to NIL, for a rope being built up): voc doesn't zero
    local variables. *)
 PROCEDURE Add*(VAR r: Rope; s: ARRAY OF CHAR);
-BEGIN r := Ropes.Cat(r, Ropes.FromString(s))
+BEGIN r := Ropes.AppendString(r, s)
 END Add;
 
 (* i in decimal, with a leading "-" if negative and no blanks, as the
    Ada version's Trim (Integer'Image (i), Left). *)
 PROCEDURE Int*(i: INTEGER): Rope;
-  VAR digits: ARRAY 12 OF CHAR; n: INTEGER; u: LONGINT;
-BEGIN
-  (* INTEGER is 32 bits and LONGINT 64 under -OC, so -u can't overflow
-     even for MIN(INTEGER), and DIV and MOD only see non-negative
-     values (voc's DIV misbehaves near MIN(LONGINT): olibfyaml's
-     AGENTS.md).  The digits are written from the end of the array:
-     11 at most, with the sign. *)
-  u := i;
-  IF u < 0 THEN u := -u END;
-  n := LEN(digits);
-  REPEAT
-    DEC(n); digits[n] := CHR(ORD("0") + SHORT(u MOD 10)); u := u DIV 10
-  UNTIL u = 0;
-  IF i < 0 THEN DEC(n); digits[n] := "-" END;
-  RETURN Ropes.FromSubstring(digits, n, LEN(digits) - n)
+BEGIN RETURN Ropes.FromInt(i)
 END Int;
 
 (* Appends i, as Int writes it, to r. *)
 PROCEDURE AddInt*(VAR r: Rope; i: INTEGER);
-BEGIN r := Ropes.Cat(r, Int(i))
+BEGIN r := Ropes.Cat(r, Ropes.FromInt(i))
 END AddInt;
 
 (* ---- Measuring and trimming ---- *)
@@ -82,9 +69,9 @@ END AddInt;
    as besm2-rst.scm's are with Chicken's character-counting
    string-length; with a byte count, a column holding a curly quote
    or a "×" would come out narrow and the table borders wouldn't line
-   up. *)
+   up.  Ropes.Utf8Length. *)
 PROCEDURE DisplayLength*(r: Rope): LONGINT;
-BEGIN RETURN Ropes.CountSet(r, leads)
+BEGIN RETURN Ropes.Utf8Length(r)
 END DisplayLength;
 
 (* r without leading and trailing blanks, tabs, line feeds and carriage
@@ -92,16 +79,11 @@ END DisplayLength;
    ("details: |") ends with a newline, which besm2-rst.scm's
    string-trim-both removes, and which would otherwise end up in the
    middle of a sentence in the output (a bug the Ada port hit with
-   Ada.Strings.Fixed.Trim, which strips only blanks).  Not Ropes.Trim,
-   which strips form feeds too; the Ada version keeps them. *)
+   Ada.Strings.Fixed.Trim, which strips only blanks).  Ropes.TrimSet with
+   those four; not Ropes.Trim, which strips form feeds too; the Ada
+   version keeps them.  r itself if there is nothing to strip. *)
 PROCEDURE Trim*(r: Rope): Rope;
-  VAR first, last: LONGINT;
-BEGIN
-  first := Ropes.IndexSet(r, blanks, FALSE, 0);
-  IF first < 0 THEN RETURN NIL END;
-  last := Ropes.RIndexSet(r, blanks, FALSE, Ropes.Length(r) - 1);
-  IF (first = 0) & (last = Ropes.Length(r) - 1) THEN RETURN r END;
-  RETURN Ropes.Substring(r, first, last - first + 1)
+BEGIN RETURN Ropes.TrimSet(r, blanks)
 END Trim;
 
 (* ---- Case-insensitive order ---- *)
@@ -130,8 +112,7 @@ END FoldCI;
 
 (* TRUE if a comes before b ignoring case, as the Ada version's CI_Less:
    both lowered, then compared byte by byte, a proper prefix first.
-   To sort, fold each name once with FoldCI and compare the keys with
-   Ropes.Compare instead, as SortCI does. *)
+   SortCI's order. *)
 PROCEDURE LessCI*(a, b: Rope): BOOLEAN;
   VAR ka, kb: Rope;
 BEGIN
@@ -160,31 +141,14 @@ END Append;
 (* The items joined with sep between them; NIL (empty) for an empty
    list. *)
 PROCEDURE Join*(l: List; sep: ARRAY OF CHAR): Rope;
-  VAR r, s: Rope; i: INTEGER;
-BEGIN
-  r := NIL; s := Ropes.FromString(sep);
-  FOR i := 0 TO l.n - 1 DO
-    IF i > 0 THEN r := Ropes.Cat(r, s) END;
-    r := Ropes.Cat(r, l.items[i])
-  END;
-  RETURN r
+BEGIN RETURN Ropes.Join(l.items, 0, l.n, sep)
 END Join;
 
-(* Sorts l by LessCI.  An insertion sort: stable, and the lists here
-   are a handful of items.  Each item is folded once, into keys. *)
+(* Sorts l by LessCI, stably: Ropes.Sort, a merge sort.  LessCI folds
+   both names on every comparison, but the lists here are a handful of
+   items. *)
 PROCEDURE SortCI*(VAR l: List);
-  VAR i, j: INTEGER; r, k: Rope; keys: Items;
-BEGIN
-  IF l.n < 2 THEN RETURN END;
-  NEW(keys, l.n);
-  FOR i := 0 TO l.n - 1 DO keys[i] := FoldCI(l.items[i]) END;
-  FOR i := 1 TO l.n - 1 DO
-    r := l.items[i]; k := keys[i]; j := i;
-    WHILE (j > 0) & (Ropes.Compare(k, keys[j - 1]) < 0) DO
-      l.items[j] := l.items[j - 1]; keys[j] := keys[j - 1]; DEC(j)
-    END;
-    l.items[j] := r; keys[j] := k
-  END
+BEGIN Ropes.Sort(l.items, 0, l.n, LessCI)
 END SortCI;
 
 (* ---- Flat copies ---- *)
@@ -192,21 +156,15 @@ END SortCI;
 (* The text of r as a 0X-terminated array of exactly Length(r) + 1
    characters, for the procedures that take an ARRAY OF CHAR: Err.String,
    Platform's and olibfyaml's file names.  Never NIL.  Output goes
-   through Besm2Out.Rope instead, which doesn't copy. *)
+   through Besm2Out.Rope instead, which doesn't copy.  Ropes.ToChars. *)
 PROCEDURE Chars*(r: Rope): String;
-  VAR s: String;
-BEGIN
-  NEW(s, Ropes.Length(r) + 1);
-  Ropes.ToString(r, s^);
-  RETURN s
+BEGIN RETURN Ropes.ToChars(r)
 END Chars;
 
 PROCEDURE Init;
-  VAR i: INTEGER;
 BEGIN
   Ropes.MakeCharSet(" ", blanks);
-  blanks.has[09H] := TRUE; blanks.has[0AH] := TRUE; blanks.has[0DH] := TRUE;
-  FOR i := 0 TO 255 DO leads.has[i] := (i < 80H) OR (i > 0BFH) END
+  blanks.has[09H] := TRUE; blanks.has[0AH] := TRUE; blanks.has[0DH] := TRUE
 END Init;
 
 BEGIN

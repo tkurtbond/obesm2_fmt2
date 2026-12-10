@@ -27,7 +27,7 @@ TYPE
   Rope* = Ropes.Rope;
 
 VAR
-  unicodeMinus, asciiMinus, unicodeTimes, asciiTimes, overrideMark, stars, star, blank: Rope;
+  unicodeMinus, asciiMinus, unicodeTimes, asciiTimes, overrideMark, stars, star: Rope;
   breaks: Ropes.CharSet;   (* where WordWrap may break a line *)
 
 (* r padded with blanks to width characters (DisplayLength, not bytes),
@@ -36,50 +36,32 @@ VAR
    166's padded, this never truncates (so not Ropes.Head, which does,
    and counts bytes). *)
 PROCEDURE Pad*(r: Rope; width: LONGINT; align: INTEGER): Rope;
-  VAR fill: Rope;
 BEGIN
-  (* NIL, and so no change, if r is already wide enough. *)
-  fill := Ropes.Make(width - Besm2Text.DisplayLength(r), " ");
-  IF align = RightAlign THEN RETURN Ropes.Cat(fill, r) END;
-  RETURN Ropes.Cat(r, fill)
+  IF align = RightAlign THEN RETURN Ropes.PadLeftMeasured(r, width, " ", Ropes.Utf8Length) END;
+  RETURN Ropes.PadRightMeasured(r, width, " ", Ropes.Utf8Length)
 END Pad;
 
 (* Sets lines to r wrapped greedily to width characters: words
    separated by runs of whitespace, joined by one blank.  A word longer
    than width is not broken; it gets a line of its own and overruns.
    An empty r gives one empty line, not none, since a table row needs
-   a line even when its wrapped column is "".
+   a line even when its wrapped column is "".  Ropes.WrapSet does all
+   that, given the breaks below.
 
    Every whitespace character separates words, newlines included: a
    YAML literal block scalar ("details: |") carries its own line breaks
    into the text, and the real besm2-rst.scm output re-fills them as
    ordinary text (FV2021-Coleopteran-2e.yaml's "Weapon: Rocket Pod"
    attribute).  Printing the newline instead would break the row's
-   "|...|" borders -- a bug the Ada port found and fixed. *)
+   "|...|" borders -- a bug the Ada port found and fixed.  A form feed
+   is not a break, as it never was here: Ropes.Wrap's Whitespace has
+   it. *)
 PROCEDURE WordWrap*(r: Rope; width: LONGINT; VAR lines: Besm2Text.List);
-  VAR cur, word: Rope; from, start, len, curLen, wordLen: LONGINT;
+  VAR p: Ropes.Pieces; i: LONGINT;
 BEGIN
   Besm2Text.Clear(lines);
-  cur := NIL; curLen := 0; from := 0;
-  LOOP
-    (* The next run of characters that aren't breaks; none left if its
-       length is 0.  Leading and trailing whitespace are skipped with
-       the rest. *)
-    Ropes.FindToken(r, breaks, FALSE, from, start, len);
-    IF len = 0 THEN EXIT END;
-    word := Ropes.Substring(r, start, len); wordLen := Besm2Text.DisplayLength(word);
-    IF cur = NIL THEN
-      cur := word; curLen := wordLen
-    ELSIF curLen + 1 + wordLen <= width THEN
-      cur := Ropes.Cat(Ropes.Cat(cur, blank), word);
-      INC(curLen, 1 + wordLen)
-    ELSE
-      Besm2Text.Append(lines, cur);
-      cur := word; curLen := wordLen
-    END;
-    from := start + len
-  END;
-  Besm2Text.Append(lines, cur)
+  p := Ropes.WrapSet(r, breaks, width, Ropes.Utf8Length);
+  FOR i := 0 TO LEN(p^) - 1 DO Besm2Text.Append(lines, p[i]) END
 END WordWrap;
 
 (* The width of the last, wrapped, column of a row of numColumns
@@ -262,7 +244,6 @@ BEGIN
   asciiTimes := Ropes.FromString("x");
   overrideMark := Ropes.FromString("\*");
   stars := Ropes.FromString("**"); star := Ropes.FromString("*");
-  blank := Ropes.FromString(" ");
   Ropes.MakeCharSet(" ", breaks);
   breaks.has[09H] := TRUE; breaks.has[0AH] := TRUE; breaks.has[0DH] := TRUE
 END Besm2Layout.

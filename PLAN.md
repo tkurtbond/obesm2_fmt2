@@ -161,7 +161,8 @@ Each step ends with its tests passing and this file updated.
    `TestLayout` reads its capture files back with
    `Ropes.ReadLineRider`. `WordWrap` finds words with
    `Ropes.FindToken`; `Pad` is `Cat` with `Ropes.Make` (not
-   `Ropes.Head`, which truncates and counts bytes); `Besm2Out.Rope`
+   `Ropes.Head`, which truncates and counts bytes); both are now
+   Ropes calls (step 12); `Besm2Out.Rope`
    writes leaf by leaf with `Ropes.IterateChunks`.
 4. [done] **`Besm2Cli`**: `files` is a `Besm2Text.List` (an empty
    argument is a NIL item, still a file name); `-u`/`-U` check their
@@ -300,6 +301,33 @@ Each step ends with its tests passing and this file updated.
     matching commit (`bf18fa4`, `afb25ce`), identical to the Buffer
     port's at `5a9ff04` and `3be8f1e`, and `make compare` against the
     Buffer port built at those commits: 1,116 runs, all identical.
+
+12. [done] **Ropes' Phase E1 helpers** (2026-12-10). Uses
+    the helpers Ropes took over from this program and the others that
+    use it (Ropes' PLAN.md, Phase E1). `Besm2Text` keeps its API, but
+    most of it is now a thin wrapper: `Add` is `Ropes.AppendString`,
+    `Int` and `AddInt` use `Ropes.FromInt`, `DisplayLength` is
+    `Ropes.Utf8Length`, `Trim` is `Ropes.TrimSet` with its own four
+    blanks (not form feed), `Join` is `Ropes.Join`, `SortCI` is
+    `Ropes.Sort` with `LessCI` (stable, as before; it folds on each
+    comparison now, which a handful of items doesn't notice), `Chars` is
+    `Ropes.ToChars`, and `String` and `Items` are `Ropes.Chars` and
+    `Ropes.Pieces`. `Trim` still returns `r` itself when there is
+    nothing to strip, as `TestText` checks: `Ropes.Substring` now
+    returns the whole of a leaf as itself, not a copy (Ropes' PLAN.md,
+    Phase E1.4), so `TrimSet` does too. `Besm2Hmm.AllOneLine` and
+    `Besm2RawMs.SpaceToNewline` use `Ropes.Translate` with a
+    `Ropes.Mapping` set up in the module body, not `Map` with
+    `NewlineToBlank`. `Besm2Layout.Pad` is `Ropes.PadLeftMeasured` or
+    `PadRightMeasured` with `Ropes.Utf8Length`, and `WordWrap` copies
+    `Ropes.WrapSet` with its own `breaks` (space, tab, LF and CR, not
+    form feed, which `Ropes.Wrap`'s `Whitespace` has) into the
+    `Besm2Text.List`; both were added to Ropes for this. Kept:
+    `Lower`/`FoldCI`/`LessCI`, the Ada version's Latin-1 folding,
+    which `Ropes.LowercaseAscii` isn't.
+    `make test` passes with voc 5.4.3 and the
+    installed `Ropes.Mod`, with the same checks as before the change
+    (737 ok lines). `make compare` was not run.
 
 ## Deliberate differences from the Buffer port
 

@@ -19,6 +19,7 @@ TYPE
 
 VAR
   boldOn, boldOff: Rope;   (* troff's "\fB" and "\fP" *)
+  newlineToBlank: Ropes.Mapping;   (* a line feed made a blank: SpaceToNewline *)
 
 (* ---- Output ---- *)
 
@@ -112,19 +113,12 @@ END SignedPoints;
 
 (* ---- Cell text: besm2-rst.scm's process-derived-raw-ms and friends ---- *)
 
-(* A line feed made a blank: the Ropes.Mapper of SpaceToNewline. *)
-PROCEDURE NewlineToBlank(c: CHAR): CHAR;
-BEGIN
-  IF c = 0AX THEN RETURN " " END;
-  RETURN c
-END NewlineToBlank;
-
 (* r with every line feed made a blank: besm2-rst.scm's
    space-to-newline, misleadingly named (it turns newlines into
    blanks).  The same as Besm2Hmm's AllOneLine: a "details: |" block
    scalar's newline can't be left inside a tbl text block. *)
 PROCEDURE SpaceToNewline(r: Rope): Rope;
-BEGIN RETURN Ropes.Map(r, NewlineToBlank)
+BEGIN RETURN Ropes.Translate(r, newlineToBlank)
 END SpaceToNewline;
 
 (* besm2-rst.scm's derived-abbreviations, as in Besm2Grid: only the
@@ -288,5 +282,6 @@ BEGIN
 END ProcessEntity;
 
 BEGIN
-  boldOn := Ropes.FromString("\fB"); boldOff := Ropes.FromString("\fP")
+  boldOn := Ropes.FromString("\fB"); boldOff := Ropes.FromString("\fP");
+  IF ~Ropes.MakeMapping(0AX, " ", newlineToBlank) THEN HALT(1) END
 END Besm2RawMs.
