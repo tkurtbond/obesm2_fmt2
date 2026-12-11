@@ -154,7 +154,7 @@ END Subtotal;
    headers -- and taken only so that every format is called the same
    way, as in the Ada version. *)
 PROCEDURE ProcessEntity*(e: Besm2Entities.Entity; entityNo: INTEGER);
-  VAR d1, d2, d3, i: INTEGER;
+  VAR d1, d2, d3: INTEGER; i: LONGINT;
 BEGIN
   d1 := Besm2Config.hmmDepth + 1;   (* the entity *)
   d2 := d1 + 1;                     (* its sections *)

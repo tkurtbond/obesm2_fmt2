@@ -113,7 +113,7 @@ BEGIN
 END ProcessOne;
 
 PROCEDURE ProcessAll;
-  VAR i: INTEGER;
+  VAR i: LONGINT;
 BEGIN
   IF Besm2Cli.files.n = 0 THEN
     ProcessOne(NIL, TRUE)

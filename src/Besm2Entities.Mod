@@ -579,7 +579,7 @@ END LoadList;
    own (never empty), set, and e NIL.  The minus sign in attribute details depends
    on Besm2Config.unicodeMinus, so parse the command line first. *)
 PROCEDURE Load*(m: Fyaml.Node; VAR e: Entity; VAR yerr: Fyaml.Error; VAR msg: Rope): BOOLEAN;
-  VAR ok: BOOLEAN; i: INTEGER; notes: Besm2Text.List;
+  VAR ok: BOOLEAN; i: LONGINT; notes: Besm2Text.List;
 BEGIN
   yamlError := NIL; message := NIL; e := NIL;
   NEW(e);

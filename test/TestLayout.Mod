@@ -54,7 +54,7 @@ BEGIN RETURN WrappedRope(R(text), width, sep)
 END Wrapped;
 
 (* The number of lines text wraps to. *)
-PROCEDURE WrapCount(text: ARRAY OF CHAR; width: LONGINT): INTEGER;
+PROCEDURE WrapCount(text: ARRAY OF CHAR; width: LONGINT): LONGINT;
   VAR l: Besm2Text.List;
 BEGIN
   Besm2Layout.WordWrap(R(text), width, l);

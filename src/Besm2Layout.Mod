@@ -68,7 +68,7 @@ END WordWrap;
    columns: whatever the fixed-width columns and the borders leave of
    the table width: table width - 2 - (columns - 1) * (NumWidth + 1),
    as besm2-rst.scm's separator-line computes it. *)
-PROCEDURE WrapWidth(numColumns: INTEGER): LONGINT;
+PROCEDURE WrapWidth(numColumns: LONGINT): LONGINT;
 BEGIN RETURN Besm2Config.tableWidth - 2 - (numColumns - 1) * (NumWidth + 1)
 END WrapWidth;
 
@@ -79,7 +79,7 @@ END WrapWidth;
    for cols.n = 2 and 3.  Callers apply Hbolding and friends to the
    column text first, as the Scheme callers do. *)
 PROCEDURE PutRow*(VAR cols: Besm2Text.List);
-  VAR lines: Besm2Text.List; wrap: LONGINT; l, c: INTEGER;
+  VAR lines: Besm2Text.List; wrap, l, c: LONGINT;
 BEGIN
   wrap := WrapWidth(cols.n);
   WordWrap(cols.items[cols.n - 1], wrap, lines);
@@ -219,7 +219,7 @@ END OverrideMark;
    first indented two blanks so it stays one item: the terse, grid and
    raw ms formats all end an entity with this. *)
 PROCEDURE Notes*(l: Besm2Text.List);
-  VAR i: INTEGER; r: Rope; start, nl: LONGINT;
+  VAR i, start, nl: LONGINT; r: Rope;
 BEGIN
   IF l.n > 0 THEN
     Besm2Out.Rope(Bold(Ropes.FromString("Notes:"))); Besm2Out.Ln; Besm2Out.Ln;
