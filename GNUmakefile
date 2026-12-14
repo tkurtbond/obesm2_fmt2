@@ -39,9 +39,9 @@ ifeq ($(shell grep -l __SAVE_REGISTERS $(VOC_SYSTEM_H) 2>/dev/null),)
 $(error $(VOC) is older than voc 5.4.3, whose collector can lose a pointer held in a register; see the Buffer port's VOC-GC-BUG.md)
 endif
 
-# ArgParser.Mod and Err.Mod are installed by the ArgParser repo,
-# Ropes.Mod by the Ropes repo, and olibfyaml's modules by olibfyaml's
-# make install, all into the first directory of VOC_OBERON_MODULES
+# ArgParser.Mod, ArgParserHost.Mod and Err.Mod are installed by the
+# ArgParser repo, Ropes.Mod by the Ropes repo, and olibfyaml's modules by
+# olibfyaml's make install, all into the first directory of VOC_OBERON_MODULES
 # (colon-separated).  None is copied here.  vpath searches its
 # directories in order, so an installed olibfyaml module is used before
 # the one in the OLIBFYAML checkout, which is only a fallback: after
@@ -58,7 +58,7 @@ MAIN    := Besm2Fmt
 
 # Library modules, in import order.  Args is rtl/Args.Mod, standing in
 # for voc's Args, which exists only in the -O2 library (AGENTS.md).
-SHAREDMODS := Args Err ArgParser FyThin Fyaml FyamlStreams Ropes
+SHAREDMODS := Args Err ArgParserHost ArgParser FyThin Fyaml FyamlStreams Ropes
 PROGMODS   := Besm2Text Besm2Config Besm2Out Besm2Layout Besm2Cli Besm2Entities Besm2Terse Besm2Grid Besm2Hmm Besm2RawMs
 LIBMODS    := $(SHAREDMODS) $(PROGMODS)
 
@@ -73,7 +73,7 @@ TESTBINS := $(TESTS:%=$(OBJ)/%)
 # Only building needs the shared modules, so the cleaning targets don't
 # check for them.
 ifneq ($(if $(MAKECMDGOALS),$(filter-out clean testclean uninstall,$(MAKECMDGOALS)),all),)
-$(foreach m,ArgParser.Mod Err.Mod,$(if $(wildcard $(addsuffix /$(m),$(subst :, ,$(VOC_OBERON_MODULES)))),,$(error $(m) is not in VOC_OBERON_MODULES ($(VOC_OBERON_MODULES)); run make install in ~/Repos/Oberon/ArgParser)))
+$(foreach m,ArgParser.Mod ArgParserHost.Mod Err.Mod,$(if $(wildcard $(addsuffix /$(m),$(subst :, ,$(VOC_OBERON_MODULES)))),,$(error $(m) is not in VOC_OBERON_MODULES ($(VOC_OBERON_MODULES)); run make install in ~/Repos/Oberon/ArgParser)))
 $(if $(wildcard $(addsuffix /Ropes.Mod,$(subst :, ,$(VOC_OBERON_MODULES)))),,$(error Ropes.Mod is not in VOC_OBERON_MODULES ($(VOC_OBERON_MODULES)); run make install in ~/Repos/Oberon/Ropes))
 $(if $(wildcard $(OLIBFYAML)/src/Fyaml.Mod),,$(error olibfyaml not found in OLIBFYAML ($(OLIBFYAML))))
 endif
@@ -98,7 +98,7 @@ $(OBJ)/%.o: %.Mod $(OBJ)/cflags | $(OBJ)
 
 # Import dependencies: a module must be compiled after, and recompiled
 # when, each module it imports.  Add a line here for every new import.
-$(OBJ)/ArgParser.o: $(OBJ)/Args.o $(OBJ)/Err.o
+$(OBJ)/ArgParser.o: $(OBJ)/Args.o $(OBJ)/ArgParserHost.o $(OBJ)/Err.o
 $(OBJ)/Fyaml.o: $(OBJ)/FyThin.o
 $(OBJ)/FyamlStreams.o: $(OBJ)/Fyaml.o $(OBJ)/FyThin.o
 $(OBJ)/Besm2Text.o: $(OBJ)/Ropes.o
