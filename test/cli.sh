@@ -33,7 +33,7 @@ check() {
 
 f=$data/enyon-boase-2e.yaml
 
-check "-h shows the usage and exits 0" 0 '^  -w <arg>, --width <arg>$' -h
+check "-h shows the usage and exits 0" 0 '^-w ARG, --width=ARG( |$)' -h
 check "--help after a file still exits 0" 0 '^besm2_fmt \[options\] \[files\.\.\.\]$' "$f" --help
 "$prog" -h </dev/null >"$tmp/out" 2>"$tmp/err"
 if [ -s "$tmp/out" ] && [ ! -s "$tmp/err" ]; then
